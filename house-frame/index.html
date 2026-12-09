@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>House Frame Model</title>
+<meta name="claude:search" content="An interactive 3D model of a toy house frame made of sticks, nodes and snap-on panels, with a gabled roof. Rotate it, change the house dimensions, see through or lift off the panels, and click sticks or nodes for lengths, angles and connections. A live build sheet lists every stick length, node and panel size, like the instructions for a construction kit or molecular-model style set.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a calm, exact maker's build sheet.
+IDEA: the instruction sheet in a construction-kit box: the model in the middle, every part keyed by colour.
+PICTURE: the live 3D frame, sticks coloured by length, plaster walls and clay roof that lift off.
+COLOUR and TYPE: white workbench ground, graphite ink, a kit palette for stick lengths; Archivo titles, Inter text.
+LAYOUT: modest title, big viewport with the controls column beside it, key under it, parts lists below; stacks on phones.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#17191d,#e8e9eb);--mute:light-dark(#5b616b,#9ba2ac);--line:light-dark(#e2e4e8,#2b2f35);--card:light-dark(#f3f4f6,#1a1d22);--node:light-dark(#2b2f36,#dcdfe4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,4vw,44px)/1.05 Archivo,Inter,sans-serif;margin:0 0 10px;text-wrap:balance}
+h2{font:600 20px/1.2 Archivo,Inter,sans-serif;margin:0 0 12px}
+h3{font:600 17px/1.3 Inter,sans-serif;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+p{margin:0 0 8px}.mute{color:var(--mute)}
+header.band{padding-bottom:16px}
+.lede{color:var(--mute);max-width:70ch}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:28px;align-items:start;padding-top:8px}
+.fig{position:relative;height:clamp(380px,64vh,660px);border-radius:16px;background:var(--card);overflow:hidden;touch-action:none}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;font:600 13px/1 Inter,sans-serif;padding:4px 6px;border-radius:6px;white-space:nowrap}
+.lb.node{background:var(--ink);color:var(--bg)}
+.lb.len{background:var(--bg);color:var(--ink);border:2px solid var(--c)}
+#tip{position:absolute;left:0;top:0;pointer-events:none;background:var(--ink);color:var(--bg);font:500 13px/1.3 Inter,sans-serif;padding:6px 9px;border-radius:7px;white-space:nowrap}
+.hint{position:absolute;left:14px;bottom:12px;font-size:13px;color:var(--mute);pointer-events:none}
+.msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);margin:0;padding:20px;text-align:center}
+.key{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font:500 15px Inter,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);flex:none;vertical-align:-1px;margin-right:6px}
+.chip .sw{margin:0}
+aside section{padding:0 0 22px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+aside section:last-child{border:0}
+.dims{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+input[type=number],select{width:100%;min-height:44px;font:16px Inter,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:500 15px Inter,sans-serif;cursor:pointer}
+.btn:hover,.chip:hover{border-color:var(--mute)}
+:focus-visible{outline:3px solid #2f6fd6;outline-offset:2px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:44px;border:0;background:var(--bg);color:var(--ink);font:500 14px Inter,sans-serif;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ctl{margin-top:14px}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--ink)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--ink)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:6px 0 0}
+dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums}
+.conn{list-style:none;padding:0;margin:8px 0 0;font-size:14px}
+.conn li{display:grid;grid-template-columns:auto 2.6em 1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.conn .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.parts{border-top:1px solid var(--line)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:36px;margin-top:36px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:14px;padding:8px 12px 8px 0;border-bottom:1px solid var(--ink)}
+td{padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+tfoot td{font-weight:600;border-bottom:0}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th.num{text-align:right}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+pre,.scroll{overflow-x:auto}
+@media(max-width:900px){.main,.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.hint{display:none}.conn li{grid-template-columns:auto 2.6em 1fr auto}.conn li span:nth-child(3){display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<header class="band"><div class="wrap">
+<h1>Gabled house frame</h1>
+<p class="lede" id="sum">10 nodes, 24 sticks and 7 snap-on panels. Drag to turn the model, and click any stick or node to see how it fits.</p>
+</div></header>
+
+<div class="band" style="padding-top:0"><div class="wrap main">
+<div>
+  <div class="fig" id="fig">
+    <p class="msg" id="msg">Loading the 3D viewer…</p>
+    <div class="labels" id="labels"></div>
+    <div id="tip" hidden></div>
+    <p class="hint">Drag to rotate · scroll or pinch to zoom · right-drag to pan</p>
+  </div>
+  <div class="key" id="key" aria-label="Stick lengths"></div>
+</div>
+
+<aside>
+  <section>
+    <h2>Selection</h2>
+    <div id="info"></div>
+  </section>
+  <section>
+    <h2>Dimensions</h2>
+    <div class="dims">
+      <label class="f"><span>Width (<span class="u">cm</span>)</span><input type="number" id="d-w" step="0.5" min="1" inputmode="decimal"></label>
+      <label class="f"><span>Length (<span class="u">cm</span>)</span><input type="number" id="d-l" step="0.5" min="1" inputmode="decimal"></label>
+      <label class="f"><span>Wall height (<span class="u">cm</span>)</span><input type="number" id="d-h" step="0.5" min="1" inputmode="decimal"></label>
+      <label class="f"><span>Roof rise (<span class="u">cm</span>)</span><input type="number" id="d-r" step="0.5" min="1" inputmode="decimal"></label>
+      <label class="f">Units<select id="unit"><option value="cm">Centimetres</option><option value="in">Inches</option></select></label>
+    </div>
+    <div class="row" id="presets">
+      <button class="btn" data-p="default">Starter</button>
+      <button class="btn" data-p="equal">Rafters = walls</button>
+      <button class="btn" data-p="steep">Steep roof</button>
+      <button class="btn" data-p="cottage">Tall cottage</button>
+    </div>
+    <dl id="angles"></dl>
+  </section>
+  <section>
+    <h2>View</h2>
+    <div class="seg" role="group" aria-label="Panels">
+      <button data-mode="frame">Frame</button><button data-mode="clear">See-through</button><button data-mode="solid">Solid</button>
+    </div>
+    <label class="f ctl">Lift panels off<input type="range" id="explode" min="0" max="1" step="0.01"></label>
+    <label class="chk"><input type="checkbox" id="names"> Node names</label>
+    <label class="chk"><input type="checkbox" id="lens"> Stick lengths</label>
+    <div class="row"><button class="btn" id="reset">Reset view</button></div>
+  </section>
+</aside>
+</div></div>
+
+<div class="band parts"><div class="wrap">
+  <h2>Cut list</h2>
+  <div class="scroll"><table class="stack" id="cut"><thead><tr><th>Key</th><th class="num">Length</th><th class="num">Qty</th><th>Used for</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+  <p class="note">Lengths run node centre to node centre. Add the depth each stick sits inside its node when you cut.</p>
+  <div class="grid2">
+    <div><h2>Nodes</h2><div class="scroll"><table class="stack" id="nodes"><thead><tr><th>Node</th><th>Type</th><th class="num">Sticks</th><th>Connects to</th></tr></thead><tbody></tbody></table></div></div>
+    <div><h2>Panels</h2><div class="scroll"><table class="stack" id="panels"><thead><tr><th>Panel</th><th class="num">Qty</th><th>Shape</th><th>Size</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">Each panel covers one flat face, so the diagonal braces sit hidden behind it.</p></div>
+  </div>
+</div></div>
+
+<script>setTimeout(()=>{if(!window.__ok){const m=document.getElementById('msg');if(m)m.textContent='The 3D viewer could not load. Check your connection and reload the page.'}},12000)</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+const $=s=>document.querySelector(s);
+const DEF=[['F1','F4','Floor long edge'],['F2','F3','Floor long edge'],['F1','F2','Floor short edge'],['F4','F3','Floor short edge'],
+['F1','E1','Wall corner'],['F2','E2','Wall corner'],['F3','E3','Wall corner'],['F4','E4','Wall corner'],
+['E1','E4','Eave'],['E2','E3','Eave'],['E1','E2','Gable wall top'],['E4','E3','Gable wall top'],
+['R1','R2','Ridge'],['E1','R1','Rafter'],['E2','R1','Rafter'],['E3','R2','Rafter'],['E4','R2','Rafter'],
+['F1','F3','Floor diagonal'],['F2','E1','Gable diagonal'],['F4','E3','Gable diagonal'],['F1','E4','Long wall diagonal'],['F3','E2','Long wall diagonal'],['E4','R1','Roof diagonal'],['E2','R2','Roof diagonal']];
+const TYPES={F:'Floor corner',E:'Eave corner',R:'Ridge end'};
+const PANELS=[['Floor','floor',['F1','F2','F3','F4']],['Long wall','wall',['F1','F4','E4','E1']],['Long wall','wall',['F2','F3','E3','E2']],
+['Gable end','wall',['F1','F2','E2','R1','E1']],['Gable end','wall',['F4','F3','E3','R2','E4']],['Roof slope','roof',['E1','E4','R2','R1']],['Roof slope','roof',['E2','E3','R2','R1']]];
+const PCOL={floor:'#a9a296',wall:'#ece4d4',roof:'#b65a3c'};
+const PAL=['#2f6fd6','#e07b18','#2a9d5c','#8a4fd1','#d23f4f','#1597a5','#c79a00','#d15aa6','#6b7a8f','#7a5c3e'];
+const PRESETS={default:{w:20,l:30,h:15,r:10},equal:{w:20,l:30,h:15,r:11.18},steep:{w:20,l:30,h:15,r:17.32},cottage:{w:20,l:20,h:20,r:10}};
+const KEY='houseframe.v1';
+let st={d:{...PRESETS.default},unit:'cm',mode:'clear',explode:0,names:true,lens:false};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.d&&['w','l','h','r'].every(k=>s.d[k]>0))st={...st,...s}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+let M,sel=null,focus=null,hover=null;
+const F=()=>st.unit==='in'?1/2.54:1;
+const fmt=v=>(v*F()).toFixed(st.unit==='in'?2:1)+' '+st.unit;
+const uniq=a=>[...new Set(a)];
+const DEG=180/Math.PI;
+
+function model(){
+  const {w,l,h,r}=st.d;
+  const P={F1:[0,0,0],F2:[w,0,0],F3:[w,l,0],F4:[0,l,0],E1:[0,0,h],E2:[w,0,h],E3:[w,l,h],E4:[0,l,h],R1:[w/2,0,h+r],R2:[w/2,l,h+r]};
+  const sticks=DEF.map(([a,b,role],i)=>{const p=P[a],q=P[b];return{id:'S'+(i+1),a,b,role,len:Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2])}});
+  const keys=uniq(sticks.map(s=>s.len.toFixed(1))).sort((x,y)=>x-y);
+  const groups=keys.map((k,i)=>({key:k,letter:String.fromCharCode(65+i),color:PAL[i%PAL.length],len:+k,sticks:sticks.filter(s=>s.len.toFixed(1)===k)}));
+  sticks.forEach(s=>s.g=groups.find(g=>g.key===s.len.toFixed(1)));
+  return{P,sticks,groups};
+}
+const elev=(a,b)=>{const p=M.P[a],q=M.P[b];return Math.atan2(q[2]-p[2],Math.hypot(q[0]-p[0],q[1]-p[1]))*DEG};
+const angTxt=v=>Math.abs(v)<0.05?'level':(v>0?'up ':'down ')+Math.abs(v).toFixed(1)+'°';
+
+/* ---------- scene ---------- */
+const fig=$('#fig');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x000000,0);
+fig.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(35,1,0.1,5000);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f99,1.7));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);scene.add(sun);
+const probe=document.createElement('i');probe.style.cssText='position:absolute;width:0;height:0;color:var(--node)';document.body.append(probe);
+const nodeColor=()=>getComputedStyle(probe).color;
+let root=null,stickMeshes=[],nodeMeshes={},panelMeshes=[],S=1,labs=[];
+
+function build(){
+  if(root){root.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&o.material.dispose()});scene.remove(root)}
+  M=model();const {w,l,h,r}=st.d,P=M.P;
+  S=Math.max(w,l,h+r);root=new THREE.Group();scene.add(root);
+  const V=k=>new THREE.Vector3(P[k][0]-w/2,P[k][2],-(P[k][1]-l/2));
+  const sr=S*0.011,nr=S*0.024,up=new THREE.Vector3(0,1,0);
+  stickMeshes=M.sticks.map(s=>{const a=V(s.a),b=V(s.b);
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(sr,sr,s.len,14),new THREE.MeshStandardMaterial({color:s.g.color,roughness:.5}));
+    m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize());
+    m.userData={type:'stick',s};root.add(m);return m});
+  nodeMeshes={};
+  for(const k of Object.keys(P)){const m=new THREE.Mesh(new THREE.SphereGeometry(nr,22,16),new THREE.MeshStandardMaterial({color:nodeColor(),roughness:.4}));
+    m.position.copy(V(k));m.userData={type:'node',id:k};root.add(m);nodeMeshes[k]=m}
+  const ctr=new THREE.Vector3(0,(h+r)/2,0);
+  panelMeshes=PANELS.map(([name,kind,ids])=>{const pts=ids.map(V);
+    const c=pts.reduce((a,b)=>a.add(b),new THREE.Vector3()).multiplyScalar(1/pts.length);
+    const n=new THREE.Vector3().subVectors(pts[1],pts[0]).cross(new THREE.Vector3().subVectors(pts[2],pts[0])).normalize();
+    if(n.dot(c.sub(ctr))<0)n.negate();
+    const off=n.clone().multiplyScalar(sr*1.4),pos=[];
+    for(let i=1;i<pts.length-1;i++)for(const q of [pts[0],pts[i],pts[i+1]])pos.push(q.x+off.x,q.y+off.y,q.z+off.z);
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();
+    const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:PCOL[kind],roughness:.85,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),new THREE.LineBasicMaterial({color:0x000000,transparent:true,opacity:.25})));
+    m.userData={type:'panel',n};root.add(m);return m});
+  sun.position.set(S,S*2,S*1.5);
+}
+function applyView(){
+  for(const m of panelMeshes){const solid=st.mode==='solid';m.visible=st.mode!=='frame';
+    m.material.transparent=!solid;m.material.opacity=solid?1:.36;m.material.depthWrite=solid;m.material.needsUpdate=true;
+    m.position.copy(m.userData.n).multiplyScalar(st.explode*S*.45)}
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===st.mode));
+}
+function resetCam(){const {h,r}=st.d;const c=new THREE.Vector3(0,(h+r)*.42,0);controls.target.copy(c);
+  const a=fig.clientWidth/(fig.clientHeight||1)||1,k=Math.max(1,1.35/a);camera.aspect=a;camera.position.set(S*1.55*k,c.y+S*.95*k,S*1.9*k);camera.near=S/100;camera.far=S*60;camera.updateProjectionMatrix();controls.update()}
+
+/* ---------- highlight & labels ---------- */
+function active(){
+  if(focus)return{s:new Set(focus.sticks.map(x=>x.id)),n:new Set(focus.sticks.flatMap(x=>[x.a,x.b]))};
+  if(sel&&sel.type==='node'){const ss=M.sticks.filter(x=>x.a===sel.id||x.b===sel.id);return{s:new Set(ss.map(x=>x.id)),n:new Set([sel.id,...ss.flatMap(x=>[x.a,x.b])])}}
+  if(sel&&sel.type==='stick'){const s=M.sticks.find(x=>x.id===sel.id);return{s:new Set([s.id]),n:new Set([s.a,s.b])}}
+  return null;
+}
+function dimMat(mat,on){if(mat.transparent===on){mat.transparent=!on;mat.needsUpdate=true}mat.opacity=on?1:.13;mat.depthWrite=on}
+function highlight(){const A=active();
+  for(const m of stickMeshes){const s=m.userData.s;dimMat(m.material,!A||A.s.has(s.id));m.material.emissive.set(hover===m||(sel&&sel.id===s.id)?0x3a3a3a:0x000000)}
+  for(const [k,m] of Object.entries(nodeMeshes)){dimMat(m.material,!A||A.n.has(k));m.material.emissive.set(hover===m||(sel&&sel.id===k)?0x2f6fd6:0x000000)}
+}
+function makeLabels(){const box=$('#labels');box.textContent='';labs=[];
+  for(const k of Object.keys(M.P)){const d=document.createElement('span');d.className='lb node';d.textContent=k;box.append(d);labs.push({el:d,n:true,obj:nodeMeshes[k],id:k})}
+  M.sticks.forEach((s,i)=>{const d=document.createElement('span');d.className='lb len';d.textContent=fmt(s.len);d.style.setProperty('--c',s.g.color);box.append(d);labs.push({el:d,n:false,obj:stickMeshes[i],id:s.id})});
+}
+const pv=new THREE.Vector3();
+function placeLabels(){const W=fig.clientWidth,H=fig.clientHeight,A=active();
+  for(const L of labs){if(!(L.n?st.names:st.lens)){L.el.style.display='none';continue}
+    pv.copy(L.obj.position).project(camera);if(pv.z>1){L.el.style.display='none';continue}
+    L.el.style.display='';L.el.style.opacity=A&&!(L.n?A.n:A.s).has(L.id)?.15:1;
+    L.el.style.transform=`translate(${((pv.x+1)/2*W).toFixed(1)}px,${((1-pv.y)/2*H).toFixed(1)}px) translate(-50%,${L.n?'-160%':'-50%'})`}
+}
+
+/* ---------- side panel & tables ---------- */
+function info(){const box=$('#info');
+  if(focus){box.innerHTML=`<h3><i class="sw" style="--c:${focus.color}"></i>Length ${focus.letter} · ${fmt(focus.len)}</h3><p>${focus.sticks.length} sticks: ${uniq(focus.sticks.map(s=>s.role.toLowerCase())).join(', ')}.</p>`;return}
+  if(!sel){box.innerHTML='<p class="mute">Click a stick or node in the model, or a length in the key, to see its details.</p>';return}
+  if(sel.type==='stick'){const s=M.sticks.find(x=>x.id===sel.id);
+    box.innerHTML=`<h3><i class="sw" style="--c:${s.g.color}"></i>${s.role}</h3><dl><dt>Length</dt><dd>${fmt(s.len)} (key ${s.g.letter})</dd><dt>Joins</dt><dd>${s.a} and ${s.b}</dd><dt>Slope</dt><dd>${Math.abs(elev(s.a,s.b)).toFixed(1)}° from level</dd></dl>`;return}
+  const k=sel.id,ss=M.sticks.filter(x=>x.a===k||x.b===k);
+  box.innerHTML=`<h3>Node ${k}</h3><p class="mute">${TYPES[k[0]]} · ${ss.length} sticks. Angles are up or down from level.</p><ul class="conn">${ss.map(s=>{const o=s.a===k?s.b:s.a;
+    return`<li><i class="sw" style="--c:${s.g.color}"></i><span>to ${o}</span><span>${s.role}</span><span class="num">${fmt(s.len)}</span><span class="num">${angTxt(elev(k,o))}</span></li>`}).join('')}</ul>`;
+}
+function legend(){$('#key').innerHTML=M.groups.map((g,i)=>`<button class="chip" data-i="${i}" aria-pressed="${focus===g}"><i class="sw" style="--c:${g.color}"></i><b>${g.letter}</b> ${fmt(g.len)} <span class="mute">×${g.sticks.length}</span></button>`).join('')}
+function tables(){const {w,l,h,r}=st.d;
+  $('#cut tbody').innerHTML=M.groups.map(g=>`<tr><td><i class="sw" style="--c:${g.color}"></i>${g.letter}</td><td class="num">${fmt(g.len)}</td><td class="num">${g.sticks.length}</td><td>${uniq(g.sticks.map(s=>s.role)).join(', ')}</td></tr>`).join('');
+  $('#cut tfoot').innerHTML=`<tr><td>Total</td><td class="num">${fmt(M.sticks.reduce((a,s)=>a+s.len,0))}</td><td class="num">${M.sticks.length}</td><td>${M.groups.length} different lengths</td></tr>`;
+  $('#nodes tbody').innerHTML=Object.keys(M.P).map(k=>{const o=M.sticks.filter(x=>x.a===k||x.b===k).map(x=>x.a===k?x.b:x.a);return`<tr><td><b>${k}</b></td><td>${TYPES[k[0]]}</td><td class="num">${o.length}</td><td>${o.join(', ')}</td></tr>`}).join('');
+  const raf=Math.hypot(w/2,r);
+  $('#panels tbody').innerHTML=[['Floor',1,'Rectangle',`${fmt(w)} × ${fmt(l)}`],['Long wall',2,'Rectangle',`${fmt(l)} × ${fmt(h)}`],['Gable end',2,'Pentagon',`${fmt(w)} wide, ${fmt(h)} at the sides, ${fmt(h+r)} at the peak`],['Roof slope',2,'Rectangle',`${fmt(l)} × ${fmt(raf)}`]]
+    .map(p=>`<tr><td>${p[0]}</td><td class="num">${p[1]}</td><td>${p[2]}</td><td>${p[3]}</td></tr>`).join('');
+  const t=Math.atan2(r,w/2)*DEG;
+  $('#angles').innerHTML=`<dt>Roof pitch</dt><dd>${t.toFixed(1)}°</dd><dt>Wall to roof</dt><dd>${(90+t).toFixed(1)}° inside</dd><dt>At the ridge</dt><dd>${(180-2*t).toFixed(1)}° inside</dd>`;
+  $('#sum').textContent=`10 nodes, 24 sticks in ${M.groups.length} lengths, and 7 snap-on panels. Drag to turn the model, and click any stick or node to see how it fits.`;
+}
+function syncInputs(){for(const k of ['w','l','h','r'])$('#d-'+k).value=+(st.d[k]*F()).toFixed(2);
+  $('#unit').value=st.unit;document.querySelectorAll('.u').forEach(e=>e.textContent=st.unit);
+  $('#explode').value=st.explode;$('#names').checked=st.names;$('#lens').checked=st.lens}
+function refreshSel(){highlight();info();legend()}
+function rebuild(cam){focus=null;build();makeLabels();applyView();refreshSel();tables();if(cam)resetCam();save()}
+
+/* ---------- events ---------- */
+for(const k of ['w','l','h','r'])$('#d-'+k).addEventListener('input',e=>{const v=parseFloat(e.target.value);if(!(v>0)||v/F()<0.5)return;st.d[k]=v/F();rebuild(false)});
+$('#unit').addEventListener('change',e=>{st.unit=e.target.value;syncInputs();makeLabels();refreshSel();tables();save()});
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;st.d={...PRESETS[b.dataset.p]};syncInputs();rebuild(true)});
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;st.mode=b.dataset.mode;applyView();save()});
+$('#explode').addEventListener('input',e=>{st.explode=+e.target.value;if(st.mode==='frame'&&st.explode>0){st.mode='clear'}applyView();save()});
+$('#names').addEventListener('change',e=>{st.names=e.target.checked;save()});
+$('#lens').addEventListener('change',e=>{st.lens=e.target.checked;save()});
+$('#reset').addEventListener('click',resetCam);
+$('#key').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const g=M.groups[b.dataset.i];focus=focus===g?null:g;sel=null;refreshSel()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&(sel||focus)){sel=null;focus=null;refreshSel()}});
+
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),tip=$('#tip'),cv=renderer.domElement;
+function pick(e){const b=cv.getBoundingClientRect();ptr.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(ptr,camera);
+  const objs=[...stickMeshes,...Object.values(nodeMeshes),...(st.mode==='solid'?panelMeshes:[])];
+  const hit=ray.intersectObjects(objs,false)[0];return hit&&hit.object.userData.type!=='panel'?hit.object:null}
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const o=pick(e);if(o!==hover){hover=o;highlight()}
+  if(o){const u=o.userData,b=fig.getBoundingClientRect();tip.hidden=false;
+    tip.textContent=u.type==='stick'?`${u.s.role} · ${fmt(u.s.len)}`:`Node ${u.id} · ${M.sticks.filter(x=>x.a===u.id||x.b===u.id).length} sticks`;
+    const x=Math.min(e.clientX-b.left+14,b.width-tip.offsetWidth-8);tip.style.transform=`translate(${x}px,${e.clientY-b.top+16}px)`;cv.style.cursor='pointer'}
+  else{tip.hidden=true;cv.style.cursor=''}});
+cv.addEventListener('pointerleave',()=>{hover=null;tip.hidden=true;highlight()});
+let down=null;
+cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6){down=null;return}down=null;
+  const o=pick(e);focus=null;sel=o?{type:o.userData.type,id:o.userData.type==='stick'?o.userData.s.id:o.userData.id}:null;refreshSel()});
+
+const retint=()=>{const c=nodeColor();for(const m of Object.values(nodeMeshes))m.material.color.set(c)};
+new MutationObserver(retint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retint);
+const ro=new ResizeObserver(()=>{const W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix()});
+ro.observe(fig);
+
+syncInputs();rebuild(true);
+$('#msg').remove();window.__ok=true;
+(function tick(){controls.update();renderer.render(scene,camera);placeLabels();requestAnimationFrame(tick)})();
+}
+</script>
+</body></html>
