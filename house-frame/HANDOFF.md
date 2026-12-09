@@ -99,6 +99,27 @@ Panels cover whole flat faces, not single triangles. The diagonal braces sit hid
 | Gable end | 2 | Pentagon | 20 cm wide, 15 cm at the sides, 25 cm at the peak |
 | Roof slope | 2 | Rectangle | 30 × 14.1 cm |
 
+### Panel attachment: hinge clips (current plan)
+
+- **15 sticks carry two panels** (wall corners, eaves, rafters, ridge, floor edges). **9 carry none**: the 7 diagonal braces and the 2 gable wall tops sit hidden behind a panel.
+- Sticks are round. Each panel edge has C-shaped clips that snap around the stick. The two panels sharing a stick have **alternating clips**, like the knuckles of a door hinge, so they never collide and can meet at **any angle**, which a rebuildable kit needs.
+- In the 3D page there's one clip pair per ~8 cm of stick, kept clear of the hubs: 62 clips in the starter house. Floor and long walls get 10 clips each, gables and roof slopes 8 each.
+- Other options considered: clipping panels to the hidden braces (only works for multi-triangle panels), clipping at hubs only (crowds the hubs), overlapping panels (needs two edge types).
+
+### Trim (hides the seams)
+
+An angle-shaped trim piece snaps over each two-panel stick after the panels are on, hiding the stick and the seam. This matches real buildings and is a natural set of realistic detail parts.
+
+| Trim piece | Where | Qty | Bend (inside angle) |
+|---|---|---|---|
+| Corner board | Wall corners | 4 | 90° |
+| Fascia | Wall to roof, along the eaves | 2 | 135° |
+| Barge board | Gable to roof, along the sloped edges | 4 | 90° |
+| Ridge cap | Roof peak | 1 | 90° |
+| Base trim | Floor to wall | 4 | 90° |
+
+Open question: trim bend angles change with the shape, so a rebuildable kit needs either flexible or hinged trim, or a set of standard angles.
+
 ### Angles the nodes must hold
 
 - Wall to wall: 90°
