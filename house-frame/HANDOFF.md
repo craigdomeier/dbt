@@ -30,6 +30,16 @@ Caveat from market research: **Geomag Classic Panels** (58 mm magnetic rods, ste
 - **Panels that cover more than one triangle**, such as a whole wall or roof slope, with the braces hidden behind.
 - **Interchangeable skins**: the same frame re-skinned as a different object.
 
+### Vision: a realistic model builder
+
+The owner confirmed (2026-12-09) that the toy is meant to be a **realistic model builder**, not a bright multicolour construction toy. Existing kits (Geomag, Flexistix, Joinks, Zometool) all use multicolour parts and show their frame. For this product:
+
+- **The frame is hidden.** Sticks and hubs are structure only, covered by panels in the finished model. Their colour doesn't matter to the look (the colour coding in the 3D page is only a build aid).
+- **Panels carry the realism**: true-to-life colours and surfaces with molded relief or printing, such as roof shingles or tiles, brick, stone, siding, plaster and wood.
+- **Details are separate snap-in parts**, such as windows, doors, chimneys and trim.
+- **Seams between panels** need to look clean or read as natural joints (roof ridges, wall corners).
+- **Related markets to look at**: architectural models, dollhouses, model railway buildings and tabletop game terrain. These customers already value realism and scale, so a standard scale may matter.
+
 ## What's in this folder
 
 | File | What it is |
