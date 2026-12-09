@@ -19,6 +19,17 @@ The owner wants the toy to be **taken apart and rebuilt as different shapes**, l
 - **Standard panels.** Panels sized to the standard sticks (for example equilateral triangles, right triangles and squares) that clip onto any stick of the matching length, instead of custom pentagons and rectangles.
 - **Shapes designed from the kit.** New designs (house, tower, dome, animals) should be built from the standard parts. The 3D page should eventually check a design against the kit and flag sticks or panels that don't exist in it.
 
+### Differentiator: the panels
+
+The owner confirmed (2026-12-09) that the **snap-on panels are what sets this toy apart**. The frame (sticks plus flexible hubs) is a known idea: Hape Flexistix and Fat Brain Toys Joinks already sell it, with no panels.
+
+Caveat from market research: **Geomag Classic Panels** (58 mm magnetic rods, steel balls, flat triangle and square panels) already has snap-in panels. "Has panels" alone is not unique, so the panel system needs a clear advantage over Geomag's. Candidate directions to decide on:
+
+- **Panels that work at any angle**, because they clip onto sticks, not hubs, and so fit frames that flexible hubs make possible.
+- **Surface panels**: printed or textured (roof tiles, windows, doors, brick, fur, scales) so models look finished, like a low-poly 3D model, not a see-through frame.
+- **Panels that cover more than one triangle**, such as a whole wall or roof slope, with the braces hidden behind.
+- **Interchangeable skins**: the same frame re-skinned as a different object.
+
 ## What's in this folder
 
 | File | What it is |
