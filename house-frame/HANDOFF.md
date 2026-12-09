@@ -120,6 +120,22 @@ An angle-shaped trim piece snaps over each two-panel stick after the panels are 
 
 Open question: trim bend angles change with the shape, so a rebuildable kit needs either flexible or hinged trim, or a set of standard angles.
 
+### Hubs (current prototype plan)
+
+Requirements: any angle, 3–8 sticks, hidden and compact inside the panel corners, stick ends left clear for the hinge clips, and rebuildable without wearing out.
+
+Because the hub is hidden, one **universal 8-arm flexible star hub** can serve every node: sticks push into soft sleeve arms, and unused arms fold inward behind the panels. The starter house uses 10 identical hubs: 48 arms hold sticks and 32 fold away. The busiest nodes (E2, E4) use 6 arms.
+
+The 3D page has a **Hub** selector to compare:
+
+- **Flexible star hub (8 arms)**: the main candidate. Silicone or TPU.
+- **Magnetic steel ball**: the strongest alternative (Geomag-style). It's the smallest hub, but magnets cost more, grip less and need child-safety care.
+- **Plain node**: reference only.
+
+Hinge clips start just past the hub's sleeves or magnet caps, so the hub size directly sets how much of each stick is free for clips.
+
+Prototype plan: test proportions with silicone tubing first, then prototype the star hub and the magnetic ball side by side. Test grip, fit inside tight corners, clip clearance and how a 6-stick node feels to build.
+
 ### Angles the nodes must hold
 
 - Wall to wall: 90°

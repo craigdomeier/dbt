@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>House Frame Model</title>
-<meta name="claude:search" content="An interactive 3D model of a toy house frame made of sticks, nodes and snap-on panels, with a gabled roof. Rotate it, change the house dimensions, see through or lift off the panels with their hinge clips and trim, and click sticks or nodes for lengths, angles and connections. A live build sheet lists every stick length, node and panel size, like the instructions for a construction kit or molecular-model style set.">
+<meta name="claude:search" content="An interactive 3D model of a toy house frame made of sticks, nodes and snap-on panels, with a gabled roof and flexible hubs. Rotate it, change the house dimensions, see through or lift off the panels with their hinge clips and trim, and click sticks or nodes for lengths, angles and connections. A live build sheet lists every stick length, node and panel size, like the instructions for a construction kit or molecular-model style set.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -124,6 +124,7 @@ pre,.scroll{overflow-x:auto}
     </div>
     <label class="f ctl">Lift panels off<input type="range" id="explode" min="0" max="1" step="0.01"></label>
     <label class="chk"><input type="checkbox" id="names"> Node names</label>
+    <label class="f ctl">Hub<select id="hub"><option value="star">Flexible star hub (8 arms)</option><option value="magnet">Magnetic steel ball</option><option value="simple">Plain node</option></select></label>
     <label class="chk"><input type="checkbox" id="lens"> Stick lengths</label>
     <label class="chk"><input type="checkbox" id="clips"> Hinge clips</label>
     <label class="chk"><input type="checkbox" id="trimchk"> Trim</label>
@@ -137,7 +138,7 @@ pre,.scroll{overflow-x:auto}
   <div class="scroll"><table class="stack" id="cut"><thead><tr><th>Key</th><th class="num">Length</th><th class="num">Qty</th><th>Used for</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
   <p class="note">Lengths run node centre to node centre. Add the depth each stick sits inside its node when you cut.</p>
   <div class="grid2">
-    <div><h2>Nodes</h2><div class="scroll"><table class="stack" id="nodes"><thead><tr><th>Node</th><th>Type</th><th class="num">Sticks</th><th>Connects to</th></tr></thead><tbody></tbody></table></div></div>
+    <div><h2>Nodes</h2><p class="note" id="hubnote" style="margin-top:0"></p><div class="scroll"><table class="stack" id="nodes"><thead><tr><th>Node</th><th>Type</th><th class="num">Sticks</th><th>Connects to</th></tr></thead><tbody></tbody></table></div></div>
     <div><h2>Panels</h2><div class="scroll"><table class="stack" id="panels"><thead><tr><th>Panel</th><th class="num">Qty</th><th>Shape</th><th>Size</th><th class="num">Clips each</th></tr></thead><tbody></tbody></table></div>
     <p class="note">Each panel covers one flat face, so the diagonal braces sit hidden behind it.</p></div>
   </div>
@@ -167,8 +168,10 @@ const TRIM={'Wall corner':['Corner board','#f6f3ec'],'Eave':['Fascia','#f6f3ec']
 const PAL=['#2f6fd6','#e07b18','#2a9d5c','#8a4fd1','#d23f4f','#1597a5','#c79a00','#d15aa6','#6b7a8f','#7a5c3e'];
 const PRESETS={default:{w:20,l:30,h:15,r:10},equal:{w:20,l:30,h:15,r:11.18},steep:{w:20,l:30,h:15,r:17.32},cottage:{w:20,l:20,h:20,r:10}};
 const KEY='houseframe.v1';
-let st={d:{...PRESETS.default},unit:'cm',mode:'clear',explode:0,names:true,lens:false,clips:true,trim:true};
+const HUBS={star:{name:'Flexible star hub',arms:8,body:.85,color:'#7d8a99',rough:.8,metal:0},magnet:{name:'Magnetic steel ball',body:1,color:'#b9c0c8',rough:.3,metal:.7},simple:{name:'Plain node',body:1,color:null,rough:.4,metal:0}};
+let st={d:{...PRESETS.default},unit:'cm',mode:'clear',explode:0,names:true,lens:false,clips:true,trim:true,hub:'star'};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.d&&['w','l','h','r'].every(k=>s.d[k]>0))st={...st,...s}}catch(e){}
+if(!(st.hub in HUBS))st.hub='star';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let M,sel=null,focus=null,hover=null;
 const F=()=>st.unit==='in'?1/2.54:1;
@@ -213,9 +216,22 @@ function build(){
     m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize());
     m.userData={type:'stick',s};root.add(m);return m});
   nodeMeshes={};
-  for(const k of Object.keys(P)){const m=new THREE.Mesh(new THREE.SphereGeometry(nr,22,16),new THREE.MeshStandardMaterial({color:nodeColor(),roughness:.4}));
-    m.position.copy(V(k));m.userData={type:'node',id:k};root.add(m);nodeMeshes[k]=m}
-  const ctr=new THREE.Vector3(0,(h+r)/2,0);
+  const ctr=new THREE.Vector3(0,(h+r)/2,0),hub=st.hub,H=HUBS[hub];
+  const rb=nr*H.body,armR=sr*1.45,armL=S*.045,capL=S*.012;
+  for(const k of Object.keys(P)){const p=V(k);
+    const mat=new THREE.MeshStandardMaterial({color:H.color||nodeColor(),roughness:H.rough,metalness:H.metal});
+    const m=new THREE.Mesh(new THREE.SphereGeometry(rb,22,16),mat);m.position.copy(p);m.userData={type:'node',id:k};
+    const dirs=M.sticks.filter(x=>x.a===k||x.b===k).map(x=>V(x.a===k?x.b:x.a).sub(p).normalize());
+    const part=(d,len,rad,start)=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,len,16),mat);c.position.copy(d).multiplyScalar(start+len/2);c.quaternion.setFromUnitVectors(up,d);m.add(c)};
+    if(hub==='star'){for(const d of dirs)part(d,armL,armR,rb*.6);
+      /* spare arms fold inward, out of sight behind the panels */
+      const spare=Math.max(0,H.arms-dirs.length),inw=ctr.clone().sub(p).normalize();
+      const u=new THREE.Vector3(1,0,0).cross(inw);if(u.lengthSq()<1e-4)u.set(0,0,1).cross(inw);u.normalize();const v=inw.clone().cross(u);
+      for(let i=0;i<spare;i++){const a=2*Math.PI*i/spare,t=.62;
+        const d=inw.clone().multiplyScalar(Math.cos(t)).add(u.clone().multiplyScalar(Math.cos(a)*Math.sin(t))).add(v.clone().multiplyScalar(Math.sin(a)*Math.sin(t))).normalize();
+        part(d,armL*.75,armR*.9,rb*.6)}}
+    if(hub==='magnet')for(const d of dirs)part(d,capL,sr*1.15,rb);
+    m.userData.used=dirs.length;root.add(m);nodeMeshes[k]=m}
   panelMeshes=PANELS.map(([name,kind,ids])=>{const pts=ids.map(V);
     const c=pts.reduce((a,b)=>a.add(b),new THREE.Vector3()).multiplyScalar(1/pts.length);
     const n=new THREE.Vector3().subVectors(pts[1],pts[0]).cross(new THREE.Vector3().subVectors(pts[2],pts[0])).normalize();
@@ -229,7 +245,7 @@ function build(){
   /* which panels meet on each stick */
   const adj={};PANELS.forEach(([,,ids],pi)=>ids.forEach((a,i)=>{const k=[a,ids[(i+1)%ids.length]].sort().join('|');(adj[k]=adj[k]||[]).push(pi)}));
   clipMeshes=[];trimGroups=[];clipCount=PANELS.map(()=>0);
-  const cr=sr*1.7,margin=nr*1.5,tw=S*.05,tt=S*.009;
+  const cr=sr*1.7,margin=hub==='star'?rb*.6+armL+sr:hub==='magnet'?rb+capL+sr*.6:nr*1.5,tw=S*.05,tt=S*.009;
   for(const s of M.sticks){s.panels=adj[[s.a,s.b].sort().join('|')]||[];s.clips=0;s.trim=null;if(s.panels.length!==2)continue;
     const a=V(s.a),b=V(s.b),e=b.clone().sub(a).normalize(),mid=a.clone().add(b).multiplyScalar(.5);
     const sides=s.panels.map(pi=>{const u=panelMeshes[pi].userData,d=u.c.clone().sub(mid);d.sub(e.clone().multiplyScalar(d.dot(e))).normalize();
@@ -297,9 +313,11 @@ function info(){const box=$('#info');
   if(sel.type==='stick'){const s=M.sticks.find(x=>x.id===sel.id);
     box.innerHTML=`<h3><i class="sw" style="--c:${s.g.color}"></i>${s.role}</h3><dl><dt>Length</dt><dd>${fmt(s.len)} (key ${s.g.letter})</dd><dt>Joins</dt><dd>${s.a} and ${s.b}</dd><dt>Slope</dt><dd>${Math.abs(elev(s.a,s.b)).toFixed(1)}° from level</dd><dt>Panels</dt><dd>${s.panels.length?s.panels.map(pi=>PANELS[pi][0]).join(' and ')+`, ${s.clips} hinge clips`:'None. It sits hidden behind a panel.'}</dd><dt>Trim</dt><dd>${s.trim||'None'}</dd></dl>`;return}
   const k=sel.id,ss=M.sticks.filter(x=>x.a===k||x.b===k);
-  box.innerHTML=`<h3>Node ${k}</h3><p class="mute">${TYPES[k[0]]} · ${ss.length} sticks. Angles are up or down from level.</p><ul class="conn">${ss.map(s=>{const o=s.a===k?s.b:s.a;
+  box.innerHTML=`<h3>Node ${k}</h3><p class="mute">${TYPES[k[0]]} · ${ss.length} sticks. ${hubLine(ss.length)} Angles are up or down from level.</p><ul class="conn">${ss.map(s=>{const o=s.a===k?s.b:s.a;
     return`<li><i class="sw" style="--c:${s.g.color}"></i><span>to ${o}</span><span>${s.role}</span><span class="num">${fmt(s.len)}</span><span class="num">${angTxt(elev(k,o))}</span></li>`}).join('')}</ul>`;
 }
+function hubLine(n){if(st.hub==='star')return n<=8?`Flexible star hub: ${n} arms used, ${8-n} folded away.`:`Needs ${n} arms, more than the hub's 8.`;
+  if(st.hub==='magnet')return`Steel ball with ${n} magnet-tipped sticks.`;return''}
 function legend(){$('#key').innerHTML=M.groups.map((g,i)=>`<button class="chip" data-i="${i}" aria-pressed="${focus===g}"><i class="sw" style="--c:${g.color}"></i><b>${g.letter}</b> ${fmt(g.len)} <span class="mute">×${g.sticks.length}</span></button>`).join('')}
 function tables(){const {w,l,h,r}=st.d;
   $('#cut tbody').innerHTML=M.groups.map(g=>`<tr><td><i class="sw" style="--c:${g.color}"></i>${g.letter}</td><td class="num">${fmt(g.len)}</td><td class="num">${g.sticks.length}</td><td>${uniq(g.sticks.map(s=>s.role)).join(', ')}</td></tr>`).join('');
@@ -311,6 +329,9 @@ function tables(){const {w,l,h,r}=st.d;
   const tr={};for(const s of M.sticks)if(s.trim)(tr[s.trim]=tr[s.trim]||[]).push(s);
   const where={'Corner board':'Wall corners','Fascia':'Wall to roof, along the eaves','Barge board':'Gable to roof, along the sloped edges','Ridge cap':'Roof peak','Base trim':'Floor to wall'};
   $('#trim tbody').innerHTML=Object.entries(tr).map(([k,ss])=>`<tr><td>${k}</td><td>${where[k]}</td><td class="num">${ss.length}</td><td class="num">${uniq(ss.map(s=>fmt(s.len))).join(', ')}</td><td class="num">${(180-Math.acos(Math.max(-1,Math.min(1,panelMeshes[ss[0].panels[0]].userData.n.dot(panelMeshes[ss[0].panels[1]].userData.n))))*DEG).toFixed(0)}°</td></tr>`).join('');
+  const nn=Object.keys(M.P).length,used=M.sticks.length*2;
+  $('#hubnote').textContent=st.hub==='star'?`${nn} identical 8-arm flexible star hubs. ${used} arms hold sticks and ${nn*8-used} spare arms fold inward, hidden behind the panels. Each arm is a soft sleeve that a stick pushes into, so it bends to any angle.`
+    :st.hub==='magnet'?`${nn} steel balls and ${used} magnet-tipped stick ends. A magnet holds to the ball at any angle and any number of sticks can share a ball, space allowing.`:`${nn} plain nodes, shown for reference.`;
   const two=M.sticks.filter(s=>s.panels.length===2).length;
   $('#clipnote').textContent=`${two} sticks each carry two panels and ${M.sticks.length-two} carry none. ${M.sticks.reduce((a,s)=>a+s.clips,0)} hinge clips in total.`;
   const t=Math.atan2(r,w/2)*DEG;
@@ -319,7 +340,7 @@ function tables(){const {w,l,h,r}=st.d;
 }
 function syncInputs(){for(const k of ['w','l','h','r'])$('#d-'+k).value=+(st.d[k]*F()).toFixed(2);
   $('#unit').value=st.unit;document.querySelectorAll('.u').forEach(e=>e.textContent=st.unit);
-  $('#explode').value=st.explode;$('#names').checked=st.names;$('#lens').checked=st.lens;$('#clips').checked=st.clips;$('#trimchk').checked=st.trim}
+  $('#explode').value=st.explode;$('#names').checked=st.names;$('#lens').checked=st.lens;$('#clips').checked=st.clips;$('#hub').value=st.hub in HUBS?st.hub:'star';$('#trimchk').checked=st.trim}
 function refreshSel(){highlight();info();legend()}
 function rebuild(cam){focus=null;build();makeLabels();applyView();refreshSel();tables();if(cam)resetCam();save()}
 
@@ -331,6 +352,7 @@ document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.clo
 $('#explode').addEventListener('input',e=>{st.explode=+e.target.value;if(st.mode==='frame'&&st.explode>0){st.mode='clear'}applyView();save()});
 $('#names').addEventListener('change',e=>{st.names=e.target.checked;save()});
 $('#lens').addEventListener('change',e=>{st.lens=e.target.checked;save()});
+$('#hub').addEventListener('change',e=>{st.hub=e.target.value;rebuild(false)});
 $('#clips').addEventListener('change',e=>{st.clips=e.target.checked;applyView();save()});
 $('#trimchk').addEventListener('change',e=>{st.trim=e.target.checked;applyView();save()});
 $('#reset').addEventListener('click',resetCam);
@@ -352,7 +374,7 @@ cv.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
 cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6){down=null;return}down=null;
   const o=pick(e);focus=null;sel=o?{type:o.userData.type,id:o.userData.type==='stick'?o.userData.s.id:o.userData.id}:null;refreshSel()});
 
-const retint=()=>{const c=nodeColor();for(const m of Object.values(nodeMeshes))m.material.color.set(c)};
+const retint=()=>{if(st.hub!=='simple')return;const c=nodeColor();for(const m of Object.values(nodeMeshes))m.material.color.set(c)};
 new MutationObserver(retint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retint);
 const ro=new ResizeObserver(()=>{const W=fig.clientWidth,H=fig.clientHeight;if(!W||!H)return;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix()});
