@@ -10,6 +10,15 @@ A static physical toy built on the same idea as polygon 3D models:
 
 The first build is a simple house with a gabled (two-sided, slanted) roof.
 
+### Requirement: rebuildable like LEGO
+
+The owner wants the toy to be **taken apart and rebuilt as different shapes**, like LEGO, not a one-off model. The house is the first shape, not the only one. This affects every part:
+
+- **Standard stick lengths.** A small fixed set (ideally 2–4 lengths, chosen so they combine well) instead of lengths computed for one shape. The current house uses 8 custom lengths, so it doesn't meet this yet.
+- **Universal hubs.** Nodes must accept sticks at many angles and in varying numbers (about 3–8), so the same hub works in any position. This favours flexible connectors over shape-specific 3D-printed nodes.
+- **Standard panels.** Panels sized to the standard sticks (for example equilateral triangles, right triangles and squares) that clip onto any stick of the matching length, instead of custom pentagons and rectangles.
+- **Shapes designed from the kit.** New designs (house, tower, dome, animals) should be built from the standard parts. The 3D page should eventually check a design against the kit and flag sticks or panels that don't exist in it.
+
 ## What's in this folder
 
 | File | What it is |
